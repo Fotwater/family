@@ -338,11 +338,16 @@ footer{
   margin-bottom:10px;
 }
 
-/* кнопка перехода на страницу биографии */
+/* кнопки в модальном окне */
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
 
 .bio-btn{
   display:inline-block;
-  margin-top:24px;
   padding:10px 18px;
   border:1px solid #6a4f26;
   border-radius:999px;
@@ -353,12 +358,66 @@ footer{
   font-size:.95rem;
   letter-spacing:.05em;
   transition:.25s;
+  cursor:pointer;
 }
 
 .bio-btn:hover{
   background:#352514;
   box-shadow:0 0 20px rgba(196,154,82,.2);
   transform:translateY(-2px);
+}
+
+/* Галерея */
+.gallery-box {
+  width: min(900px, 100%);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 10px;
+}
+
+.gallery-grid img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  border: 1px solid #5a4320;
+}
+
+.gallery-grid img:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 15px rgba(196,154,82,.4);
+}
+
+/* Просмотр фото на весь экран */
+#fullImageModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.95);
+  z-index: 1100;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  padding: 20px;
+}
+#fullImageModal.active {
+  display: flex;
+}
+#fullImageModal img {
+  max-width: 95vw;
+  max-height: 95vh;
+  border-radius: 8px;
+  box-shadow: 0 0 50px rgba(0,0,0,.8);
+  border: 1px solid #5a4320;
 }
 
 @media(max-width:768px){
@@ -590,6 +649,7 @@ footer{
 ✦ Семейная память живет, пока её рассказывают ✦
 </footer>
 
+<!-- Модальное окно с описанием -->
 <div class="modal" id="modal">
   <div class="modal-box">
     <div class="close" onclick="closeModal()">×</div>
@@ -598,8 +658,25 @@ footer{
 
     <ul class="timeline" id="timeline"></ul>
 
-    <a id="bioLink" class="bio-btn" href="#" target="_blank">Полная биография →</a>
+    <div class="modal-actions">
+      <button id="photoBtn" class="bio-btn" onclick="openGalleryFromBio()" style="display:none;">📷 Фото</button>
+      <a id="bioLink" class="bio-btn" href="#" target="_blank">Полная биография →</a>
+    </div>
   </div>
+</div>
+
+<!-- Модальное окно галереи -->
+<div class="modal" id="galleryModal">
+  <div class="modal-box gallery-box">
+    <div class="close" onclick="closeGallery()">×</div>
+    <h2 id="galleryTitle"></h2>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </div>
+</div>
+
+<!-- Просмотр фото на весь экран -->
+<div id="fullImageModal" onclick="closeFullImage()">
+  <img id="fullImage" src="" alt="Просмотр фото">
 </div>
 
 <script>
@@ -668,6 +745,8 @@ viewport.addEventListener('mousemove', (e)=>{
   viewport.scrollTop = scrollTop - walkY;
 });
 
+let currentPersonId = null;
+
 const stories = {
   ivan: {
     title:'Штепликарь Геннадий Семёнович',
@@ -677,7 +756,8 @@ const stories = {
       'И лысым',
       'Но не суть. Я все равно его люблю'
     ],
-    link:'bios/ivan.html'
+    link:'bios/ivan.html',
+    photos: ['photos1/2.png'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   maria:{
@@ -688,7 +768,8 @@ const stories = {
       'А внуков еще больше',
       'В общем, богатая'
     ],
-    link:'bios/maria.html'
+    link:'bios/maria.html',
+    photos: ['photos1/1.png'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   alex:{
@@ -699,7 +780,8 @@ const stories = {
       'Ну и пиво',
       'Ну и жигуль. Еще'
     ],
-    link:'bios/alex.html'
+    link:'bios/alex.html',
+    photos: ['photos1/7.jpg'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   nina:{
@@ -710,7 +792,8 @@ const stories = {
       'Я в шоке',
       'Хотя я одна из них'
     ],
-    link:'bios/nina.html'
+    link:'bios/nina.html',
+    photos: ['photos1/6.jpg'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   katy:{
@@ -721,7 +804,8 @@ const stories = {
       'Я же крутая',
       'Раз сделала такое чудо'
     ],
-    link:'bios/katy.html'
+    link:'bios/katy.html',
+    photos: ['photos1/10.jpg'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   oleg:{
@@ -732,7 +816,8 @@ const stories = {
       'Если не знакомы',
       'Срочно знакомьтесь'
     ],
-    link:'bios/oleg.html'
+    link:'bios/oleg.html',
+    photos: ['photos1/4.jpg'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   sergey:{
@@ -743,7 +828,8 @@ const stories = {
       'Не знаю почему. Он так решил',
       'На белазе гонять умеет'
     ],
-    link:'bios/sergey.html'
+    link:'bios/sergey.html',
+    photos: ['photos1/11.jpg'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   marina:{
@@ -754,7 +840,8 @@ const stories = {
       'Правда, здорово?',
       '"Неа. Или да. Вроде да"'
     ],
-    link:'bios/marina.html'
+    link:'bios/marina.html',
+    photos: ['photos1/5.jpg', 'photos1/marina_1.jpg', 'photos1/marina_2.jpg'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   dasha:{
@@ -765,7 +852,8 @@ const stories = {
       'Очень',
       'Если вы думаете, что круче, вы ошибаетесь'
     ],
-    link:'bios/dasha.html'
+    link:'bios/dasha.html',
+    photos: ['photos1/8.jpg'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   dima:{
@@ -776,7 +864,8 @@ const stories = {
       'Вроде да',
       'Не рискну проверять'
     ],
-    link:'bios/dima.html'
+    link:'bios/dima.html',
+    photos: ['photos1/9.jpg'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 
   vika:{
@@ -787,11 +876,14 @@ const stories = {
       'За любой движ',
       'Вырастет, наведет шума'
     ],
-    link:'bios/vika.html'
+    link:'bios/vika.html',
+    photos: ['photos1/3.jpg'] // ДОБАВЬТЕ СЮДА ОСТАЛЬНЫЕ ФОТО
   },
 };
 
+// Открытие карточки с описанием
 function openPerson(id){
+  currentPersonId = id;
   const modal = document.getElementById('modal');
   const data = stories[id];
 
@@ -815,6 +907,14 @@ function openPerson(id){
     bioBtn.style.display = 'none';
   }
 
+  // Логика показа кнопки "Фото"
+  const photoBtn = document.getElementById('photoBtn');
+  if(data.photos && data.photos.length > 0){
+    photoBtn.style.display = 'inline-block';
+  } else {
+    photoBtn.style.display = 'none';
+  }
+
   modal.classList.add('active');
 }
 
@@ -827,6 +927,59 @@ document.getElementById('modal').addEventListener('click', function(e){
     closeModal();
   }
 });
+
+// --- Логика Галереи ---
+
+function openGalleryFromBio() {
+  // Закрываем окно с биографией и открываем галерею
+  closeModal();
+  openGallery(currentPersonId);
+}
+
+function openGallery(id) {
+  const data = stories[id];
+  if (!data || !data.photos || data.photos.length === 0) return;
+
+  document.getElementById('galleryTitle').textContent = 'Фото: ' + data.title.split(' ')[0]; 
+  
+  const grid = document.getElementById('galleryGrid');
+  grid.innerHTML = ''; // Очищаем старые фото
+
+  data.photos.forEach(src => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = data.title;
+    img.onclick = () => openFullImage(src);
+    grid.appendChild(img);
+  });
+
+  document.getElementById('galleryModal').classList.add('active');
+}
+
+function closeGallery() {
+  document.getElementById('galleryModal').classList.remove('active');
+}
+
+document.getElementById('galleryModal').addEventListener('click', function(e){
+  if(e.target === this){
+    closeGallery();
+  }
+});
+
+// --- Просмотр фото на весь экран ---
+
+function openFullImage(src) {
+  document.getElementById('fullImage').src = src;
+  document.getElementById('fullImageModal').classList.add('active');
+}
+
+function closeFullImage() {
+  document.getElementById('fullImageModal').classList.remove('active');
+  // Очищаем src, чтобы не висело в памяти
+  setTimeout(() => {
+    document.getElementById('fullImage').src = '';
+  }, 300); 
+}
 
 </script>
 
